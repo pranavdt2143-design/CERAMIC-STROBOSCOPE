@@ -9,6 +9,7 @@ import { SpinningGearSystem } from '../systems/SpinningGearSystem.js';
 import { BoardingPlatformSystem } from '../systems/BoardingPlatformSystem.js';
 import { ThermalCrackSystem } from '../systems/ThermalCrackSystem.js';
 import { ShadowHazardSystem } from '../systems/ShadowHazardSystem.js';
+import { EffectsSystem } from '../systems/EffectsSystem.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -54,6 +55,7 @@ export class PlayScene extends BaseScene {
     this.platforms = new BoardingPlatformSystem();
     this.cracks = new ThermalCrackSystem(engine.width, engine.height, engine.events);
     this.shadow = new ShadowHazardSystem(3.0, engine.events);
+    this.effects = new EffectsSystem(engine.width, engine.height, engine.events);
 
     // Level & gameplay state
     this.level = 1;
@@ -110,6 +112,7 @@ export class PlayScene extends BaseScene {
     this.platforms.reset();
     this.cracks.reset();
     this.shadow.reset();
+    this.effects.reset();
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -253,6 +256,7 @@ export class PlayScene extends BaseScene {
     this.gears.update(dt, this.currentChamber.id);
     this.platforms.update(dt, this.currentChamber.id, this.gears);
     this.stroboscope.update(dt, this.currentChamber.id);
+    this.effects.update(dt, this.currentChamber.id);
 
     if (
       this.cracks.update(
@@ -567,6 +571,8 @@ export class PlayScene extends BaseScene {
 
     this.shutterDisc.render(ctx);
 
+    this.effects.renderWorld(ctx, ch.id);
+
     renderKilnLighting(ctx, ch, width, height, this.glowTime);
 
     // Floating interaction prompt over active station
@@ -591,6 +597,7 @@ export class PlayScene extends BaseScene {
     this.camera.restoreTransform(ctx);
 
     this.stroboscope.renderFlashOverlay(ctx, width, height);
+    this.effects.renderScreenOverlays(ctx);
 
     // --- Screen space HUD & pause menu ---
     this.hud.render(ctx, {
