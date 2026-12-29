@@ -1,31 +1,60 @@
 /**
- * Creates the connected kiln chambers, their solid collision geometry,
+ * Creates the connected kiln chambers with rich environment data:
+ * walls, floor tile themes, pottery props, light sources, collision areas,
  * and interactive stations.
  */
 export function createKilnChambers(width, height) {
-  const wall = 48;
+  const wall = 52;
 
   return {
     firing: {
       id: 'firing',
       name: 'Main Firing Chamber',
-      floorColor: '#29201b',
-      brickColor: '#3a2b23',
-      wallColor: '#4a372f',
-      ambientGlow: 'rgba(249, 115, 22, 0.14)',
-      spawn: { x: 260, y: height / 2 },
-      // Solid AABB colliders (perimeter walls + interior pillars + stations)
+      floorBase: '#2b1e17',
+      floorAlt: '#33231b',
+      mortarColor: '#1a110d',
+      wallTop: '#523b30',
+      wallFace: '#3b2921',
+      wallEdge: '#6e5143',
+      spawn: { x: 280, y: height / 2 },
+
+      // Solid AABB colliders (perimeter walls + masonry support pillars)
       walls: [
         { x: 0, y: 0, w: width, h: wall },
         { x: 0, y: height - wall, w: width, h: wall },
         { x: 0, y: 0, w: wall, h: height },
         { x: width - wall, y: 0, w: wall, h: height },
-        // Masonry support pillars
-        { x: 430, y: 200, w: 68, h: 68 },
-        { x: 430, y: height - 268, w: 68, h: 68 },
-        { x: 780, y: 200, w: 68, h: 68 },
-        { x: 780, y: height - 268, w: 68, h: 68 },
+        // Support pillars
+        { x: 430, y: 196, w: 72, h: 72 },
+        { x: 430, y: height - 268, w: 72, h: 72 },
+        { x: 780, y: 196, w: 72, h: 72 },
+        { x: 780, y: height - 268, w: 72, h: 72 },
       ],
+
+      // Decorative & solid pottery props
+      pottery: [
+        { x: 108, y: 112, r: 22, kind: 'amphora', color: '#9a5b3c', solid: true },
+        { x: 158, y: 102, r: 16, kind: 'bowl', color: '#b47451', solid: true },
+        { x: 116, y: height - 118, r: 24, kind: 'amphora', color: '#7c432b', solid: true },
+        { x: 170, y: height - 104, r: 15, kind: 'raw', color: '#a8927d', solid: true },
+        { x: 350, y: 106, r: 18, kind: 'raw', color: '#b5a18d', solid: true },
+        { x: 392, y: 106, r: 14, kind: 'bowl', color: '#9a684a', solid: true },
+        { x: 960, y: height - 118, r: 22, kind: 'glazed', color: '#2b6cb0', solid: true },
+        { x: 1012, y: height - 108, r: 16, kind: 'glazed', color: '#c05621', solid: true },
+        { x: 1110, y: 120, r: 20, kind: 'amphora', color: '#8f4f32', solid: true },
+        { x: 1158, y: 138, r: 13, kind: 'raw', color: '#a8927d', solid: false },
+      ],
+
+      // Dynamic light sources
+      lights: [
+        { x: 160, y: height / 2, radius: 420, color: 'rgba(249, 115, 22, 0.30)', flicker: true },
+        { x: width / 2, y: 80, radius: 220, color: 'rgba(251, 191, 36, 0.14)', flicker: true },
+        { x: 320, y: 66, radius: 180, color: 'rgba(251, 146, 60, 0.18)', flicker: true },
+        { x: 980, y: 66, radius: 180, color: 'rgba(251, 146, 60, 0.16)', flicker: true },
+        { x: width - 90, y: height / 2, radius: 200, color: 'rgba(251, 146, 60, 0.14)', flicker: false },
+      ],
+
+      // Interactive stations
       interactables: [
         {
           id: 'firebox',
@@ -33,9 +62,9 @@ export function createKilnChambers(width, height) {
           label: 'Firebox',
           action: 'Stoke Fire',
           x: 68,
-          y: height / 2 - 80,
-          w: 110,
-          h: 160,
+          y: height / 2 - 84,
+          w: 114,
+          h: 168,
           solid: true,
           color: '#7c2d12',
           accent: '#f97316',
@@ -45,9 +74,9 @@ export function createKilnChambers(width, height) {
           type: 'valve',
           label: 'Draft Valve',
           action: 'Toggle Damper',
-          x: width / 2 - 55,
+          x: width / 2 - 58,
           y: 66,
-          w: 110,
+          w: 116,
           h: 64,
           solid: true,
           color: '#334155',
@@ -58,9 +87,9 @@ export function createKilnChambers(width, height) {
           type: 'rack',
           label: 'Clay Rack',
           action: 'Load / Fire Ware',
-          x: width / 2 - 90,
-          y: height - 134,
-          w: 180,
+          x: width / 2 - 96,
+          y: height - 138,
+          w: 192,
           h: 68,
           solid: true,
           color: '#573a2c',
@@ -73,7 +102,7 @@ export function createKilnChambers(width, height) {
           action: 'Check Temp',
           x: 920,
           y: 72,
-          w: 84,
+          w: 88,
           h: 58,
           solid: true,
           color: '#1e293b',
@@ -86,10 +115,10 @@ export function createKilnChambers(width, height) {
           targetSpawn: { x: 140, y: height / 2 },
           label: 'Cooling Chamber Door',
           action: 'Enter Chamber',
-          x: width - wall - 36,
-          y: height / 2 - 70,
-          w: 36,
-          h: 140,
+          x: width - wall - 38,
+          y: height / 2 - 74,
+          w: 38,
+          h: 148,
           solid: false,
           color: '#1c1917',
           accent: '#fb923c',
@@ -100,19 +129,40 @@ export function createKilnChambers(width, height) {
     cooling: {
       id: 'cooling',
       name: 'Annealing & Cooling Chamber',
-      floorColor: '#1f2428',
-      brickColor: '#2a3136',
-      wallColor: '#374151',
-      ambientGlow: 'rgba(56, 189, 248, 0.08)',
+      floorBase: '#1d242b',
+      floorAlt: '#242d36',
+      mortarColor: '#11161b',
+      wallTop: '#414c59',
+      wallFace: '#2b343e',
+      wallEdge: '#5b6878',
       spawn: { x: 160, y: height / 2 },
+
       walls: [
         { x: 0, y: 0, w: width, h: wall },
         { x: 0, y: height - wall, w: width, h: wall },
         { x: 0, y: 0, w: wall, h: height },
         { x: width - wall, y: 0, w: wall, h: height },
-        // Center cooling baffle wall with upper/lower gaps
-        { x: width / 2 - 28, y: height / 2 - 90, w: 56, h: 180 },
+        // Center cooling baffle wall
+        { x: width / 2 - 28, y: height / 2 - 92, w: 56, h: 184 },
       ],
+
+      pottery: [
+        { x: 140, y: 120, r: 20, kind: 'glazed', color: '#0284c7', solid: true },
+        { x: 192, y: 108, r: 15, kind: 'glazed', color: '#d97706', solid: true },
+        { x: 860, y: 126, r: 22, kind: 'amphora', color: '#9a5b3c', solid: true },
+        { x: 912, y: 112, r: 16, kind: 'bowl', color: '#64748b', solid: true },
+        { x: 960, y: height - 118, r: 24, kind: 'glazed', color: '#0d9488', solid: true },
+        { x: 1018, y: height - 108, r: 15, kind: 'raw', color: '#9ca3af', solid: true },
+        { x: 1120, y: height - 134, r: 18, kind: 'bowl', color: '#b45309', solid: true },
+      ],
+
+      lights: [
+        { x: width / 2, y: 90, radius: 340, color: 'rgba(125, 211, 252, 0.22)', flicker: false },
+        { x: 330, y: height - 110, radius: 220, color: 'rgba(56, 189, 248, 0.16)', flicker: false },
+        { x: width - 180, y: height / 2, radius: 280, color: 'rgba(245, 158, 11, 0.14)', flicker: true },
+        { x: 90, y: height / 2, radius: 200, color: 'rgba(251, 146, 60, 0.16)', flicker: true },
+      ],
+
       interactables: [
         {
           id: 'door_to_firing',
@@ -122,9 +172,9 @@ export function createKilnChambers(width, height) {
           label: 'Firing Chamber Door',
           action: 'Enter Chamber',
           x: wall,
-          y: height / 2 - 70,
-          w: 36,
-          h: 140,
+          y: height / 2 - 74,
+          w: 38,
+          h: 148,
           solid: false,
           color: '#1c1917',
           accent: '#fb923c',
@@ -162,7 +212,7 @@ export function createKilnChambers(width, height) {
           action: 'Splash Water',
           x: 260,
           y: height - 150,
-          w: 140,
+          w: 144,
           h: 76,
           solid: true,
           color: '#0c4a6e',

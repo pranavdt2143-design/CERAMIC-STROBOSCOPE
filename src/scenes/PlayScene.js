@@ -3,6 +3,13 @@ import { GAME_STATES } from '../core/config.js';
 import { Player } from '../entities/Player.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
+  renderKilnFloor,
+  renderKilnWalls,
+  renderPotteryProps,
+  renderInteractables,
+  renderKilnLighting,
+} from '../world/KilnRenderer.js';
+import {
   resolveCircleAABB,
   pointInRect,
   distancePointToRect,
@@ -161,6 +168,20 @@ export class PlayScene extends BaseScene {
       }
     }
 
+    // Resolve collisions against solid pottery props
+    for (const pot of this.currentChamber.pottery ?? []) {
+      if (!pot.solid) continue;
+      const dx = this.player.x - pot.x;
+      const dy = this.player.y - pot.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = this.player.radius + pot.r;
+      if (dist < minDist && dist > 1e-6) {
+        const overlap = minDist - dist;
+        this.player.x += (dx / dist) * overlap;
+        this.player.y += (dy / dist) * overlap;
+      }
+    }
+
     // Clamp inside virtual canvas as a safety net
     const r = this.player.radius;
     this.player.x = Math.max(r, Math.min(this.engine.width - r, this.player.x));
@@ -313,77 +334,18 @@ export class PlayScene extends BaseScene {
     const { width, height, state, loop } = this.engine;
     const ch = this.currentChamber;
 
-    // Masonry floor
-    ctx.fillStyle = ch.floorColor;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.strokeStyle = ch.brickColor;
-    ctx.lineWidth = 2;
-    const tile = 64;
-    ctx.beginPath();
-    for (let x = 0; x <= width; x += tile) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-    }
-    for (let y = 0; y <= height; y += tile) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-    }
-    ctx.stroke();
-
-    // Ambient chamber lighting
-    const pulse = 0.85 + Math.sin(this.glowTime * 2.5) * 0.15;
-    const grad = ctx.createRadialGradient(
-      ch.id === 'firing' ? 140 : width / 2,
-      height / 2,
-      40,
-      ch.id === 'firing' ? 220 : width / 2,
-      height / 2,
-      640
-    );
-    grad.addColorStop(0, ch.ambientGlow);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.save();
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-
-    // Walls & pillars
-    for (const wall of ch.walls) {
-      ctx.fillStyle = ch.wallColor;
-      ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
-      ctx.strokeStyle = '#1c1917';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
-    }
-
-    // Interactable stations
-    for (const item of ch.interactables) {
-      const isHighlighted =
-        item === this.activeInteractable || item === this.hoveredInteractable;
-
-      ctx.fillStyle = item.color;
-      ctx.fillRect(item.x, item.y, item.w, item.h);
-
-      // Animated glow inside firebox
-      if (item.type === 'firebox') {
-        const heatRatio = Math.min(1, Math.max(0.2, this.temperature / 1200));
-        ctx.fillStyle = `rgba(251, 146, 60, ${(0.35 + heatRatio * 0.55) * pulse})`;
-        ctx.fillRect(item.x + 18, item.y + 18, item.w - 28, item.h - 36);
-      }
-
-      ctx.strokeStyle = isHighlighted ? '#fde047' : item.accent;
-      ctx.lineWidth = isHighlighted ? 4 : 2;
-      ctx.strokeRect(item.x, item.y, item.w, item.h);
-
-      // Station label
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '600 14px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(item.label, item.x + item.w / 2, item.y + item.h / 2);
-    }
+    // Environment layers
+    renderKilnFloor(ctx, ch, width, height);
+    renderKilnWalls(ctx, ch);
+    renderPotteryProps(ctx, ch);
+    renderInteractables(ctx, ch, {
+      activeItem: this.activeInteractable,
+      hoveredItem: this.hoveredInteractable,
+      temperature: this.temperature,
+      glowTime: this.glowTime,
+      loadedClay: this.loadedClay,
+      firedWare: this.firedWare,
+    });
 
     // Ambient particles
     for (const p of this.ambientParticles) {
@@ -397,6 +359,9 @@ export class PlayScene extends BaseScene {
 
     // Player
     this.player.render(ctx);
+
+    // Dynamic lighting & vignette
+    renderKilnLighting(ctx, ch, width, height, this.glowTime);
 
     // Floating interaction prompt over active station
     if (this.activeInteractable) {
