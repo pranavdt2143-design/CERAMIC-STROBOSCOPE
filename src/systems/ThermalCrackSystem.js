@@ -21,10 +21,19 @@ export class ThermalCrackSystem {
     this.damageCooldown = 0;
   }
 
-  _spawnCrack(chamberId) {
+  _spawnCrack(chamberId, player = null) {
     const margin = 120;
-    const x = margin + Math.random() * (this.width - margin * 2);
-    const y = margin + Math.random() * (this.height - margin * 2);
+    let x = margin + Math.random() * (this.width - margin * 2);
+    let y = margin + Math.random() * (this.height - margin * 2);
+
+    // Avoid spawning directly underneath the player for fair hazard telegraphing
+    if (player) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (Math.hypot(x - player.x, y - player.y) >= 140) break;
+        x = margin + Math.random() * (this.width - margin * 2);
+        y = margin + Math.random() * (this.height - margin * 2);
+      }
+    }
 
     // Build 3-4 jagged branching segments radiating from center
     const branches = [];
@@ -71,7 +80,7 @@ export class ThermalCrackSystem {
     const chamberFactor = chamberId === 'firing' ? 1.0 : 0.45;
     this.spawnTimer -= dt * heatFactor * chamberFactor;
     if (this.spawnTimer <= 0 && this.cracks.length < 4) {
-      this._spawnCrack(chamberId);
+      this._spawnCrack(chamberId, player);
       this.spawnTimer = 5.0 + Math.random() * 2.8;
     }
 

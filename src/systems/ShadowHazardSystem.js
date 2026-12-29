@@ -60,9 +60,17 @@ export class ShadowHazardSystem {
 
     const sample = this.history[0];
     this.active = true;
-    this.x = sample.x;
-    this.y = sample.y;
     this.chamberId = sample.chamberId;
+
+    // Smoothly interpolate toward the delayed path point for fluid, eerie AI motion
+    const followFactor = 1 - Math.exp(-10 * dt);
+    if (this.x === 0 && this.y === 0) {
+      this.x = sample.x;
+      this.y = sample.y;
+    } else {
+      this.x += (sample.x - this.x) * followFactor;
+      this.y += (sample.y - this.y) * followFactor;
+    }
 
     // Damage detection only when shadow is in the same chamber as the player
     if (this.chamberId === chamberId && this.damageCooldown <= 0) {

@@ -174,14 +174,19 @@ export class SpinningGearSystem {
   }
 
   update(dt, chamberId) {
-    for (const g of this.getGears(chamberId)) {
+    const gears = this.getGears(chamberId);
+    const anyFrozen = gears.some((g) => g.frozenTimer > 0);
+    // Subtle sympathetic slowdown when another gear in the chamber is locked
+    const syncRate = anyFrozen ? 0.85 : 1.0;
+
+    for (const g of gears) {
       if (g.frozenTimer > 0) {
         g.frozenTimer = Math.max(0, g.frozenTimer - dt);
         if (g.frozenTimer === 0) {
           this.events?.emit('gear:resume', { chamberId, gear: g });
         }
       } else {
-        g.angle += g.speed * dt;
+        g.angle += g.speed * syncRate * dt;
       }
 
       if (g.missTimer > 0) {
