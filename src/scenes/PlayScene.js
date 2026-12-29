@@ -8,6 +8,7 @@ import { ShutterDisc } from '../systems/ShutterDisc.js';
 import { SpinningGearSystem } from '../systems/SpinningGearSystem.js';
 import { BoardingPlatformSystem } from '../systems/BoardingPlatformSystem.js';
 import { ThermalCrackSystem } from '../systems/ThermalCrackSystem.js';
+import { ShadowHazardSystem } from '../systems/ShadowHazardSystem.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -52,6 +53,7 @@ export class PlayScene extends BaseScene {
     this.gears = new SpinningGearSystem(engine.events);
     this.platforms = new BoardingPlatformSystem();
     this.cracks = new ThermalCrackSystem(engine.width, engine.height, engine.events);
+    this.shadow = new ShadowHazardSystem(3.0, engine.events);
 
     // Level & gameplay state
     this.level = 1;
@@ -107,6 +109,7 @@ export class PlayScene extends BaseScene {
     this.gears.reset();
     this.platforms.reset();
     this.cracks.reset();
+    this.shadow.reset();
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -267,6 +270,18 @@ export class PlayScene extends BaseScene {
         return;
       } else {
         this.showToast(`Thermal crack burn! Lives left: ${this.lives}`);
+      }
+    }
+
+    if (this.shadow.update(dt, this.player, this.currentChamber.id)) {
+      this.lives = Math.max(0, this.lives - 1);
+      this.camera.shake(10, 0.25);
+      if (this.lives <= 0) {
+        this.showToast('Caught by the shadow! Restarting...', 2.4);
+        this.restart();
+        return;
+      } else {
+        this.showToast(`Shadow struck you! Lives left: ${this.lives}`);
       }
     }
 
@@ -547,6 +562,8 @@ export class PlayScene extends BaseScene {
     }
 
     this.player.render(ctx);
+
+    this.shadow.render(ctx, ch.id);
 
     this.shutterDisc.render(ctx);
 
