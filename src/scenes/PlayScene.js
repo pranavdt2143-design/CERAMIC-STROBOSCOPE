@@ -6,6 +6,7 @@ import { HUD } from '../ui/HUD.js';
 import { StroboscopeSystem } from '../systems/StroboscopeSystem.js';
 import { ShutterDisc } from '../systems/ShutterDisc.js';
 import { SpinningGearSystem } from '../systems/SpinningGearSystem.js';
+import { BoardingPlatformSystem } from '../systems/BoardingPlatformSystem.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -48,6 +49,7 @@ export class PlayScene extends BaseScene {
     this.stroboscope = new StroboscopeSystem(engine.events);
     this.shutterDisc = new ShutterDisc(engine.events);
     this.gears = new SpinningGearSystem(engine.events);
+    this.platforms = new BoardingPlatformSystem();
 
     // Level & gameplay state
     this.level = 1;
@@ -101,6 +103,7 @@ export class PlayScene extends BaseScene {
     this.stroboscope.reset();
     this.shutterDisc.reset();
     this.gears.reset();
+    this.platforms.reset();
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -242,6 +245,7 @@ export class PlayScene extends BaseScene {
     }
 
     this.gears.update(dt, this.currentChamber.id);
+    this.platforms.update(dt, this.currentChamber.id, this.gears);
     this.stroboscope.update(dt, this.currentChamber.id);
 
     // Mouse click: interact with clicked station (or walk to it), else click-to-move
@@ -490,6 +494,7 @@ export class PlayScene extends BaseScene {
     this.camera.applyTransform(ctx);
 
     renderKilnFloor(ctx, ch, width, height);
+    this.platforms.render(ctx, ch.id);
     renderKilnWalls(ctx, ch);
     renderPotteryProps(ctx, ch);
     renderInteractables(ctx, ch, {
