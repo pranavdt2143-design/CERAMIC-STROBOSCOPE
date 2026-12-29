@@ -278,13 +278,17 @@ export class PlayScene extends BaseScene {
     // Skip major hazards in the safe tutorial chamber
     if (this.currentChamber.id !== 'tutorial') {
       const effectiveTemp =
-        this.currentChamber.id === 'vault'
+        this.currentChamber.id === 'crucible'
+          ? 1500
+          : this.currentChamber.id === 'vault'
           ? 1200
           : this.currentChamber.id === 'cooling'
           ? Math.max(this.temperature, 950)
           : this.temperature;
       this.shadow.delay =
-        this.currentChamber.id === 'vault'
+        this.currentChamber.id === 'crucible'
+          ? 1.6
+          : this.currentChamber.id === 'vault'
           ? 2.0
           : this.currentChamber.id === 'cooling'
           ? 2.5
@@ -522,7 +526,9 @@ export class PlayScene extends BaseScene {
             ? 2
             : this.currentChamber.id === 'cooling'
             ? 3
-            : 4;
+            : this.currentChamber.id === 'vault'
+            ? 4
+            : 5;
         this.player.setPosition(item.targetSpawn.x, item.targetSpawn.y);
         this.camera.snapTo(this.player.x, this.player.y);
         this.pendingInteractable = null;

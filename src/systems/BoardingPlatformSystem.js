@@ -93,6 +93,10 @@ export class BoardingPlatformSystem {
           extend: 0,
         },
       ],
+      crucible: [
+        { id: 'crucible_span_n', gearId: 'crucible_g1', label: 'Crucible Span North', x: 540, y: 184, w: 200, h: 48, extend: 0 },
+        { id: 'crucible_span_s', gearId: 'crucible_g4', label: 'Crucible Span South', x: 540, y: 488, w: 200, h: 48, extend: 0 },
+      ],
     };
   }
 

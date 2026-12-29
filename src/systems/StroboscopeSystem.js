@@ -46,6 +46,13 @@ export class StroboscopeSystem {
         { id: 'vault_4', x: 800, y: 560, r: 22, color: '#a855f7', active: false, charge: 0, pulse: 0 },
         { id: 'vault_5', x: 1020, y: 360, r: 22, color: '#38bdf8', active: false, charge: 0, pulse: 0 },
       ],
+      crucible: [
+        { id: 'crucible_1', x: 640, y: 120, r: 24, color: '#fef08a', active: false, charge: 0, pulse: 0 },
+        { id: 'crucible_2', x: 960, y: 260, r: 24, color: '#fb923c', active: false, charge: 0, pulse: 0 },
+        { id: 'crucible_3', x: 860, y: 560, r: 24, color: '#f43f5e', active: false, charge: 0, pulse: 0 },
+        { id: 'crucible_4', x: 420, y: 560, r: 24, color: '#a855f7', active: false, charge: 0, pulse: 0 },
+        { id: 'crucible_5', x: 320, y: 260, r: 24, color: '#38bdf8', active: false, charge: 0, pulse: 0 },
+      ],
     };
   }
 
