@@ -277,11 +277,17 @@ export class PlayScene extends BaseScene {
 
     // Skip major hazards in the safe tutorial chamber
     if (this.currentChamber.id !== 'tutorial') {
+      const effectiveTemp =
+        this.currentChamber.id === 'cooling'
+          ? Math.max(this.temperature, 950)
+          : this.temperature;
+      this.shadow.delay = this.currentChamber.id === 'cooling' ? 2.5 : 3.5;
+
       if (
         this.cracks.update(
           dt,
           this.currentChamber.id,
-          this.temperature,
+          effectiveTemp,
           this.player
         )
       ) {

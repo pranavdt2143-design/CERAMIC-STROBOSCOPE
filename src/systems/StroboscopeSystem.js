@@ -34,8 +34,10 @@ export class StroboscopeSystem {
         { id: 'glaze_se', x: 1020, y: 540, r: 22, color: '#f472b6', active: false, charge: 0, pulse: 0 },
       ],
       cooling: [
-        { id: 'glaze_c1', x: 280, y: 190, r: 22, color: '#2dd4bf', active: false, charge: 0, pulse: 0 },
-        { id: 'glaze_c2', x: 960, y: 190, r: 22, color: '#fbbf24', active: false, charge: 0, pulse: 0 },
+        { id: 'glaze_c1', x: 260, y: 180, r: 22, color: '#2dd4bf', active: false, charge: 0, pulse: 0 },
+        { id: 'glaze_c2', x: 260, y: 540, r: 22, color: '#a78bfa', active: false, charge: 0, pulse: 0 },
+        { id: 'glaze_c3', x: 960, y: 180, r: 22, color: '#fbbf24', active: false, charge: 0, pulse: 0 },
+        { id: 'glaze_c4', x: 960, y: 540, r: 22, color: '#f472b6', active: false, charge: 0, pulse: 0 },
       ],
     };
   }

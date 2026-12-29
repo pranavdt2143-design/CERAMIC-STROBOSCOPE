@@ -60,6 +60,16 @@ export class BoardingPlatformSystem {
           h: 52,
           extend: 0,
         },
+        {
+          id: 'deck_east',
+          gearId: 'gear_baffle_e',
+          label: 'East Ware Bridge',
+          x: 780,
+          y: 334,
+          w: 170,
+          h: 52,
+          extend: 0,
+        },
       ],
     };
   }
