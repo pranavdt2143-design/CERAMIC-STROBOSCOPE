@@ -104,6 +104,7 @@ export class EffectsSystem {
   }
 
   spawnSparks(x, y, color = '#fef08a', count = 12, speed = 150) {
+    if (this.sparks.length > 160) return;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = speed * (0.35 + Math.random() * 0.75);
@@ -120,6 +121,7 @@ export class EffectsSystem {
   }
 
   spawnSmoke(x, y, count = 4, color = 'rgba(148, 163, 184, 0.35)') {
+    if (this.smoke.length > 60) return;
     for (let i = 0; i < count; i++) {
       this.smoke.push({
         x: x + (Math.random() - 0.5) * 20,
@@ -135,6 +137,7 @@ export class EffectsSystem {
   }
 
   spawnBloom(x, y, radius, color, duration = 0.35) {
+    if (this.blooms.length > 24) return;
     this.blooms.push({
       x,
       y,
