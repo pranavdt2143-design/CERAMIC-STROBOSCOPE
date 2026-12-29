@@ -5,6 +5,18 @@
 export class BoardingPlatformSystem {
   constructor() {
     this.platformsByChamber = {
+      tutorial: [
+        {
+          id: 'tut_bridge',
+          gearId: 'tut_gear',
+          label: 'Entry Bridge',
+          x: 920,
+          y: 334,
+          w: 190,
+          h: 52,
+          extend: 0,
+        },
+      ],
       firing: [
         {
           id: 'bridge_west',

@@ -7,6 +7,57 @@ export function createKilnChambers(width, height) {
   const wall = 52;
 
   return {
+    tutorial: {
+      id: 'tutorial',
+      name: 'Kiln Entry Chamber (Tutorial)',
+      floorBase: '#27221d',
+      floorAlt: '#302923',
+      mortarColor: '#191511',
+      wallTop: '#524438',
+      wallFace: '#3b3027',
+      wallEdge: '#6e5c4c',
+      spawn: { x: 180, y: height / 2 },
+
+      walls: [
+        { x: 0, y: 0, w: width, h: wall },
+        { x: 0, y: height - wall, w: width, h: wall },
+        { x: 0, y: 0, w: wall, h: height },
+        { x: width - wall, y: 0, w: wall, h: height },
+      ],
+
+      pottery: [
+        { x: 120, y: 120, r: 20, kind: 'raw', color: '#a8927d', solid: true },
+        { x: 168, y: 112, r: 15, kind: 'bowl', color: '#9a684a', solid: true },
+        { x: 128, y: height - 118, r: 22, kind: 'amphora', color: '#8f4f32', solid: true },
+        { x: 1080, y: 124, r: 19, kind: 'glazed', color: '#0284c7', solid: true },
+        { x: 1080, y: height - 124, r: 19, kind: 'glazed', color: '#d97706', solid: true },
+      ],
+
+      lights: [
+        { x: 180, y: height / 2, radius: 340, color: 'rgba(251, 191, 36, 0.22)', flicker: false },
+        { x: width / 2, y: height / 2, radius: 420, color: 'rgba(254, 240, 138, 0.14)', flicker: false },
+        { x: width - 90, y: height / 2, radius: 220, color: 'rgba(251, 146, 60, 0.18)', flicker: true },
+      ],
+
+      interactables: [
+        {
+          id: 'door_to_firing_from_tut',
+          type: 'door',
+          targetChamber: 'firing',
+          targetSpawn: { x: 260, y: height / 2 },
+          label: 'Firing Chamber Door',
+          action: 'Enter Firing Chamber',
+          x: width - wall - 38,
+          y: height / 2 - 74,
+          w: 38,
+          h: 148,
+          solid: false,
+          color: '#1c1917',
+          accent: '#fb923c',
+        },
+      ],
+    },
+
     firing: {
       id: 'firing',
       name: 'Main Firing Chamber',

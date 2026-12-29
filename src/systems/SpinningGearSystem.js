@@ -9,6 +9,21 @@ export class SpinningGearSystem {
     this.sparks = [];
 
     this.gearsByChamber = {
+      tutorial: [
+        {
+          id: 'tut_gear',
+          x: 780,
+          y: 360,
+          radius: 44,
+          teeth: 10,
+          angle: 0,
+          speed: 1.4,
+          frozenTimer: 0,
+          freezeDuration: 6.0,
+          missTimer: 0,
+          syncWindow: 0.85,
+        },
+      ],
       firing: [
         {
           id: 'gear_west',

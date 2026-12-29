@@ -36,7 +36,7 @@ export class PlayScene extends BaseScene {
   constructor(engine) {
     super(engine);
     this.chambers = createKilnChambers(engine.width, engine.height);
-    this.currentChamber = this.chambers.firing;
+    this.currentChamber = this.chambers.tutorial;
     this.player = new Player(
       this.currentChamber.spawn.x,
       this.currentChamber.spawn.y
@@ -95,7 +95,7 @@ export class PlayScene extends BaseScene {
   restart() {
     this.engine.state.resetSession();
     this.engine.state.setState(GAME_STATES.PLAYING);
-    this.currentChamber = this.chambers.firing;
+    this.currentChamber = this.chambers.tutorial;
     this.player.setPosition(
       this.currentChamber.spawn.x,
       this.currentChamber.spawn.y
@@ -120,7 +120,7 @@ export class PlayScene extends BaseScene {
     this.cracks.reset();
     this.shadow.reset();
     this.effects.reset();
-    this.showToast('Entered Main Firing Chamber', 2.2);
+    this.showToast('Welcome to the Kiln Entry Chamber (Safe Tutorial)', 2.8);
   }
 
   showToast(text, duration = 2.0) {
@@ -275,37 +275,40 @@ export class PlayScene extends BaseScene {
     this.stroboscope.update(dt, this.currentChamber.id);
     this.effects.update(dt, this.currentChamber.id);
 
-    if (
-      this.cracks.update(
-        dt,
-        this.currentChamber.id,
-        this.temperature,
-        this.player
-      )
-    ) {
-      this.lives = Math.max(0, this.lives - 1);
-      this.camera.shake(10, 0.25);
-      if (this.lives <= 0) {
-        this.audio.playDefeat();
-        this.showToast('Out of lives! Restarting chamber...', 2.4);
-        this.restart();
-        return;
-      } else {
-        this.audio.playDamage();
-        this.showToast(`Thermal crack burn! Lives left: ${this.lives}`);
+    // Skip major hazards in the safe tutorial chamber
+    if (this.currentChamber.id !== 'tutorial') {
+      if (
+        this.cracks.update(
+          dt,
+          this.currentChamber.id,
+          this.temperature,
+          this.player
+        )
+      ) {
+        this.lives = Math.max(0, this.lives - 1);
+        this.camera.shake(10, 0.25);
+        if (this.lives <= 0) {
+          this.audio.playDefeat();
+          this.showToast('Out of lives! Restarting chamber...', 2.4);
+          this.restart();
+          return;
+        } else {
+          this.audio.playDamage();
+          this.showToast(`Thermal crack burn! Lives left: ${this.lives}`);
+        }
       }
-    }
 
-    if (this.shadow.update(dt, this.player, this.currentChamber.id)) {
-      this.lives = Math.max(0, this.lives - 1);
-      this.camera.shake(10, 0.25);
-      if (this.lives <= 0) {
-        this.audio.playDefeat();
-        this.showToast('Caught by the shadow! Restarting...', 2.4);
-        this.restart();
-        return;
-      } else {
-        this.showToast(`Shadow struck you! Lives left: ${this.lives}`);
+      if (this.shadow.update(dt, this.player, this.currentChamber.id)) {
+        this.lives = Math.max(0, this.lives - 1);
+        this.camera.shake(10, 0.25);
+        if (this.lives <= 0) {
+          this.audio.playDefeat();
+          this.showToast('Caught by the shadow! Restarting...', 2.4);
+          this.restart();
+          return;
+        } else {
+          this.showToast(`Shadow struck you! Lives left: ${this.lives}`);
+        }
       }
     }
 
@@ -585,6 +588,22 @@ export class PlayScene extends BaseScene {
 
     this.gears.render(ctx, ch.id);
     this.stroboscope.renderWorld(ctx, ch.id);
+
+    // On-floor tutorial guidance labels in the first chamber
+    if (ch.id === 'tutorial') {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.font = '600 14px system-ui, sans-serif';
+      ctx.fillText('1. Press F / Right-Click', 460, 195);
+      ctx.fillText('to flash Stroboscope Nodes', 460, 213);
+      ctx.fillText('2. Flash when notch hits', 780, 280);
+      ctx.fillText('top marker to freeze gear', 780, 298);
+      ctx.fillText('3. Cross bridge & press E', 1015, 295);
+      ctx.fillText('at the Firing Chamber Door', 1015, 313);
+      ctx.restore();
+    }
 
     const wp = this._worldPointer();
     if (state.is(GAME_STATES.PLAYING)) {

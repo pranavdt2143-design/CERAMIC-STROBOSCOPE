@@ -24,6 +24,10 @@ export class StroboscopeSystem {
 
     // Per-chamber glaze stroboscope assemblies
     this.assembliesByChamber = {
+      tutorial: [
+        { id: 'tut_node_1', x: 460, y: 240, r: 22, color: '#38bdf8', active: false, charge: 0, pulse: 0 },
+        { id: 'tut_node_2', x: 460, y: 480, r: 22, color: '#fbbf24', active: false, charge: 0, pulse: 0 },
+      ],
       firing: [
         { id: 'glaze_nw', x: 270, y: 160, r: 22, color: '#38bdf8', active: false, charge: 0, pulse: 0 },
         { id: 'glaze_ne', x: 1020, y: 170, r: 22, color: '#a78bfa', active: false, charge: 0, pulse: 0 },
