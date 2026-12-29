@@ -7,6 +7,7 @@ import { StroboscopeSystem } from '../systems/StroboscopeSystem.js';
 import { ShutterDisc } from '../systems/ShutterDisc.js';
 import { SpinningGearSystem } from '../systems/SpinningGearSystem.js';
 import { BoardingPlatformSystem } from '../systems/BoardingPlatformSystem.js';
+import { ThermalCrackSystem } from '../systems/ThermalCrackSystem.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -50,6 +51,7 @@ export class PlayScene extends BaseScene {
     this.shutterDisc = new ShutterDisc(engine.events);
     this.gears = new SpinningGearSystem(engine.events);
     this.platforms = new BoardingPlatformSystem();
+    this.cracks = new ThermalCrackSystem(engine.width, engine.height, engine.events);
 
     // Level & gameplay state
     this.level = 1;
@@ -104,6 +106,7 @@ export class PlayScene extends BaseScene {
     this.shutterDisc.reset();
     this.gears.reset();
     this.platforms.reset();
+    this.cracks.reset();
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -247,6 +250,25 @@ export class PlayScene extends BaseScene {
     this.gears.update(dt, this.currentChamber.id);
     this.platforms.update(dt, this.currentChamber.id, this.gears);
     this.stroboscope.update(dt, this.currentChamber.id);
+
+    if (
+      this.cracks.update(
+        dt,
+        this.currentChamber.id,
+        this.temperature,
+        this.player
+      )
+    ) {
+      this.lives = Math.max(0, this.lives - 1);
+      this.camera.shake(10, 0.25);
+      if (this.lives <= 0) {
+        this.showToast('Out of lives! Restarting chamber...', 2.4);
+        this.restart();
+        return;
+      } else {
+        this.showToast(`Thermal crack burn! Lives left: ${this.lives}`);
+      }
+    }
 
     // Mouse click: interact with clicked station (or walk to it), else click-to-move
     if (input.pointer.justPressed && input.pointer.button === 0) {
@@ -495,6 +517,7 @@ export class PlayScene extends BaseScene {
 
     renderKilnFloor(ctx, ch, width, height);
     this.platforms.render(ctx, ch.id);
+    this.cracks.render(ctx, ch.id);
     renderKilnWalls(ctx, ch);
     renderPotteryProps(ctx, ch);
     renderInteractables(ctx, ch, {
