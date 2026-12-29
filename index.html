@@ -3,13 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>2D HTML5 Canvas Game</title>
+  <title>Kiln Stroboscope — 2D HTML5 Canvas Game</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main id="game-root">
     <canvas id="game-canvas" aria-label="Game Canvas"></canvas>
+    <div id="file-warning" style="display:none;position:fixed;inset:0;background:#0b0f19;color:#f8fafc;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;text-align:center;font-family:system-ui,sans-serif;">
+      <h1 style="color:#fbbf24;font-size:28px;">Local Server Required</h1>
+      <p style="max-width:520px;color:#cbd5e1;line-height:1.5;">
+        Modern browsers block ES modules (<code>type="module"</code>) when opened directly via <code>file://</code>.
+      </p>
+      <p style="max-width:520px;color:#e2e8f0;line-height:1.6;">
+        Run a local server in this folder:<br />
+        <code>npx serve .</code> &nbsp;or&nbsp; <code>python -m http.server 8000</code><br />
+        then open <strong>http://localhost:8000</strong> (or use VS Code Live Server).
+      </p>
+    </div>
   </main>
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.getElementById('file-warning').style.display = 'flex';
+    }
+  </script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
