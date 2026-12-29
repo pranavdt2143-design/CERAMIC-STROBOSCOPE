@@ -11,10 +11,10 @@ export class Player {
     this.radius = 20;
 
     // Physics parameters (virtual units/sec)
-    this.walkSpeed = 270;
-    this.sprintSpeed = 400;
-    this.acceleration = 2200;
-    this.friction = 10;
+    this.walkSpeed = 290;
+    this.sprintSpeed = 420;
+    this.acceleration = 2500;
+    this.friction = 11;
 
     // Mouse click-to-move target (cleared when keyboard is pressed or reached)
     this.moveTarget = null;

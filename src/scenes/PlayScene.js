@@ -55,7 +55,7 @@ export class PlayScene extends BaseScene {
     this.gears = new SpinningGearSystem(engine.events);
     this.platforms = new BoardingPlatformSystem();
     this.cracks = new ThermalCrackSystem(engine.width, engine.height, engine.events);
-    this.shadow = new ShadowHazardSystem(3.0, engine.events);
+    this.shadow = new ShadowHazardSystem(3.5, engine.events);
     this.effects = new EffectsSystem(engine.width, engine.height, engine.events);
     this.audio = new AudioManager(engine.events);
 

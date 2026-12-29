@@ -49,9 +49,9 @@ export class ThermalCrackSystem {
       chamberId,
       x,
       y,
-      radius: 58,
+      radius: 56,
       state: 'warning', // 'warning' | 'active' | 'cooling'
-      timer: 1.4,
+      timer: 1.8,
       spread: 0,
       branches,
       pulse: Math.random() * Math.PI * 2,
@@ -72,7 +72,7 @@ export class ThermalCrackSystem {
     this.spawnTimer -= dt * heatFactor * chamberFactor;
     if (this.spawnTimer <= 0 && this.cracks.length < 4) {
       this._spawnCrack(chamberId);
-      this.spawnTimer = 4.2 + Math.random() * 2.5;
+      this.spawnTimer = 5.0 + Math.random() * 2.8;
     }
 
     let damaged = false;
@@ -85,11 +85,11 @@ export class ThermalCrackSystem {
       if (c.state === 'warning') {
         if (c.timer <= 0) {
           c.state = 'active';
-          c.timer = 6.5;
+          c.timer = 6.0;
           this.events?.emit('hazard:crack', { x: c.x, y: c.y });
         }
       } else if (c.state === 'active') {
-        c.spread = Math.min(1, c.spread + dt * 1.9);
+        c.spread = Math.min(1, c.spread + dt * 1.4);
 
         // Emit rising heat embers
         if (c.chamberId === chamberId && Math.random() < 0.22) {
