@@ -502,11 +502,17 @@ export class PlayScene extends BaseScene {
 
       case 'door':
         this.currentChamber = this.chambers[item.targetChamber];
+        this.level =
+          this.currentChamber.id === 'tutorial'
+            ? 1
+            : this.currentChamber.id === 'firing'
+            ? 2
+            : 3;
         this.player.setPosition(item.targetSpawn.x, item.targetSpawn.y);
         this.camera.snapTo(this.player.x, this.player.y);
         this.pendingInteractable = null;
         this.activeInteractable = null;
-        this.showToast(`Entered ${this.currentChamber.name}`);
+        this.showToast(`Level ${this.level}: ${this.currentChamber.name}`);
         break;
     }
   }

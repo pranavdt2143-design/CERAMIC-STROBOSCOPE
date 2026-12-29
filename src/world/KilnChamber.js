@@ -75,11 +75,13 @@ export function createKilnChambers(width, height) {
         { x: 0, y: height - wall, w: width, h: wall },
         { x: 0, y: 0, w: wall, h: height },
         { x: width - wall, y: 0, w: wall, h: height },
-        // Support pillars
+        // Support pillars & navigation baffles
         { x: 430, y: 196, w: 72, h: 72 },
         { x: 430, y: height - 268, w: 72, h: 72 },
         { x: 780, y: 196, w: 72, h: 72 },
         { x: 780, y: height - 268, w: 72, h: 72 },
+        { x: 616, y: 148, w: 48, h: 96 },
+        { x: 616, y: height - 244, w: 48, h: 96 },
       ],
 
       // Decorative & solid pottery props

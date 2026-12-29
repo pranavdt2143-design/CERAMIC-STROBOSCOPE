@@ -39,6 +39,19 @@ export class SpinningGearSystem {
           syncWindow: 0.65, // radians (~37°) tolerance on either side of marker
         },
         {
+          id: 'gear_center',
+          x: 640,
+          y: 360,
+          radius: 48,
+          teeth: 14,
+          angle: Math.PI / 2,
+          speed: 2.5,
+          frozenTimer: 0,
+          freezeDuration: 4.2,
+          missTimer: 0,
+          syncWindow: 0.6,
+        },
+        {
           id: 'gear_east',
           x: 925,
           y: 360,
