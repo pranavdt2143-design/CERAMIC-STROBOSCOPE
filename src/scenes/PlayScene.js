@@ -279,7 +279,7 @@ export class PlayScene extends BaseScene {
     if (this.currentChamber.id !== 'tutorial') {
       const effectiveTemp =
         this.currentChamber.id === 'crucible'
-          ? 1500
+          ? 1300
           : this.currentChamber.id === 'vault'
           ? 1200
           : this.currentChamber.id === 'cooling'
@@ -287,11 +287,11 @@ export class PlayScene extends BaseScene {
           : this.temperature;
       this.shadow.delay =
         this.currentChamber.id === 'crucible'
-          ? 1.6
-          : this.currentChamber.id === 'vault'
           ? 2.0
+          : this.currentChamber.id === 'vault'
+          ? 2.3
           : this.currentChamber.id === 'cooling'
-          ? 2.5
+          ? 2.7
           : 3.5;
 
       if (

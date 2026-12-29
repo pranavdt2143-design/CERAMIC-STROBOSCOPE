@@ -161,10 +161,10 @@ export class SpinningGearSystem {
         },
       ],
       crucible: [
-        { id: 'crucible_g1', x: 260, y: 180, radius: 40, teeth: 12, angle: 0, speed: 3.2, frozenTimer: 0, freezeDuration: 3.8, missTimer: 0, syncWindow: 0.55 },
-        { id: 'crucible_g2', x: 1020, y: 180, radius: 40, teeth: 12, angle: 1.0, speed: -3.3, frozenTimer: 0, freezeDuration: 3.8, missTimer: 0, syncWindow: 0.55 },
-        { id: 'crucible_g3', x: 260, y: 540, radius: 40, teeth: 12, angle: 2.0, speed: -3.4, frozenTimer: 0, freezeDuration: 3.8, missTimer: 0, syncWindow: 0.55 },
-        { id: 'crucible_g4', x: 1020, y: 540, radius: 40, teeth: 12, angle: 3.0, speed: 3.5, frozenTimer: 0, freezeDuration: 3.8, missTimer: 0, syncWindow: 0.55 },
+        { id: 'crucible_g1', x: 260, y: 180, radius: 40, teeth: 12, angle: 0, speed: 2.9, frozenTimer: 0, freezeDuration: 4.6, missTimer: 0, syncWindow: 0.66 },
+        { id: 'crucible_g2', x: 1020, y: 180, radius: 40, teeth: 12, angle: 1.0, speed: -3.0, frozenTimer: 0, freezeDuration: 4.6, missTimer: 0, syncWindow: 0.66 },
+        { id: 'crucible_g3', x: 260, y: 540, radius: 40, teeth: 12, angle: 2.0, speed: -3.0, frozenTimer: 0, freezeDuration: 4.6, missTimer: 0, syncWindow: 0.66 },
+        { id: 'crucible_g4', x: 1020, y: 540, radius: 40, teeth: 12, angle: 3.0, speed: 3.1, frozenTimer: 0, freezeDuration: 4.6, missTimer: 0, syncWindow: 0.66 },
       ],
     };
   }
