@@ -589,19 +589,58 @@ export class PlayScene extends BaseScene {
     this.gears.render(ctx, ch.id);
     this.stroboscope.renderWorld(ctx, ch.id);
 
-    // On-floor tutorial guidance labels in the first chamber
+    // Live Level 1 tutorial guidance: pulsing waypoint arrow & on-floor callouts
     if (ch.id === 'tutorial') {
+      const activeNodes = this.stroboscope.getActiveCount('tutorial');
+      const gearFrozen = this.gears.getFrozenCount('tutorial') > 0;
+      const target =
+        activeNodes < 2
+          ? { x: 460, y: 360 }
+          : !gearFrozen
+          ? { x: 780, y: 360 }
+          : { x: 1180, y: 360 };
+
+      // Pulsing waypoint arrow pointing toward the next objective
+      const dx = target.x - this.player.x;
+      const dy = target.y - this.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 70) {
+        const ang = Math.atan2(dy, dx);
+        const ax = this.player.x + Math.cos(ang) * (44 + Math.sin(this.glowTime * 6) * 4);
+        const ay = this.player.y + Math.sin(ang) * (44 + Math.sin(this.glowTime * 6) * 4);
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -6);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-6, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Subtle floor guidance labels
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.fillStyle = activeNodes >= 2 ? 'rgba(52, 211, 153, 0.9)' : 'rgba(254, 240, 138, 0.9)';
+      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.fillText(
+        activeNodes >= 2 ? '✓ Stroboscope Nodes Active' : '1. Press F / Right-Click at Nodes',
+        460,
+        196
+      );
+      ctx.fillStyle = gearFrozen ? 'rgba(52, 211, 153, 0.9)' : 'rgba(254, 240, 138, 0.9)';
+      ctx.fillText(
+        gearFrozen ? '✓ Gear Frozen — Bridge Safe!' : '2. Flash Gear on Top Marker',
+        780,
+        282
+      );
       ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
-      ctx.font = '600 14px system-ui, sans-serif';
-      ctx.fillText('1. Press F / Right-Click', 460, 195);
-      ctx.fillText('to flash Stroboscope Nodes', 460, 213);
-      ctx.fillText('2. Flash when notch hits', 780, 280);
-      ctx.fillText('top marker to freeze gear', 780, 298);
-      ctx.fillText('3. Cross bridge & press E', 1015, 295);
-      ctx.fillText('at the Firing Chamber Door', 1015, 313);
+      ctx.fillText('3. Cross & Press E at Door', 1015, 300);
       ctx.restore();
     }
 

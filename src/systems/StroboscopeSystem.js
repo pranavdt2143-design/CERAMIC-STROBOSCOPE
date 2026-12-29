@@ -90,7 +90,8 @@ export class StroboscopeSystem {
       if (dist <= this.flashRadius) {
         a.pulse = 1;
         if (!a.active) {
-          a.charge = Math.min(1, a.charge + 0.55);
+          const chargeGain = chamberId === 'tutorial' ? 1.0 : 0.55;
+          a.charge = Math.min(1, a.charge + chargeGain);
           this._spawnSparks(a.x, a.y, a.color, 10);
           if (a.charge >= 1) {
             a.active = true;
