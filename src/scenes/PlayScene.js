@@ -81,6 +81,10 @@ export class PlayScene extends BaseScene {
     // Ambient embers / steam particles
     this.ambientParticles = [];
     this.glowTime = 0;
+
+    // Level transition fade & progression tracking
+    this.fadeAlpha = 0;
+    this.visitedChambers = new Set(['tutorial']);
   }
 
   onEnter() {
@@ -120,6 +124,8 @@ export class PlayScene extends BaseScene {
     this.cracks.reset();
     this.shadow.reset();
     this.effects.reset();
+    this.fadeAlpha = 0.75;
+    this.visitedChambers = new Set(['tutorial']);
     this.showToast('Welcome to the Kiln Entry Chamber (Safe Tutorial)', 2.8);
   }
 
@@ -190,6 +196,9 @@ export class PlayScene extends BaseScene {
     if (!state.is(GAME_STATES.PLAYING)) return;
 
     this.glowTime += dt;
+    if (this.fadeAlpha > 0) {
+      this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 1.8);
+    }
     if (this.toast.timer > 0) {
       this.toast.timer = Math.max(0, this.toast.timer - dt);
     }
@@ -306,8 +315,7 @@ export class PlayScene extends BaseScene {
         this.camera.shake(10, 0.25);
         if (this.lives <= 0) {
           this.audio.playDefeat();
-          this.showToast('Out of lives! Restarting chamber...', 2.4);
-          this.restart();
+          this.engine.state.setState(GAME_STATES.GAME_OVER);
           return;
         } else {
           this.audio.playDamage();
@@ -320,8 +328,7 @@ export class PlayScene extends BaseScene {
         this.camera.shake(10, 0.25);
         if (this.lives <= 0) {
           this.audio.playDefeat();
-          this.showToast('Caught by the shadow! Restarting...', 2.4);
-          this.restart();
+          this.engine.state.setState(GAME_STATES.GAME_OVER);
           return;
         } else {
           this.showToast(`Shadow struck you! Lives left: ${this.lives}`);
@@ -493,6 +500,13 @@ export class PlayScene extends BaseScene {
         break;
 
       case 'shelf':
+        if (item.id === 'crucible_altar') {
+          this.collectedWare = Math.max(this.collectedWare, this.goalWare);
+          this.engine.state.set('score', this.collectedWare);
+          this.audio.playVictory();
+          this.engine.state.setState('VICTORY');
+          return;
+        }
         if (this.firedWare > 0) {
           const count = this.firedWare;
           this.collectedWare += count;
@@ -500,7 +514,7 @@ export class PlayScene extends BaseScene {
           this.engine.state.set('score', this.collectedWare);
           if (this.collectedWare >= this.goalWare) {
             this.audio.playVictory();
-            this.showToast(`Chamber Complete! All ${this.goalWare} pots collected!`, 3.0);
+            this.engine.state.setState('VICTORY');
           } else {
             this.audio.playInteract();
             this.showToast(
@@ -519,6 +533,8 @@ export class PlayScene extends BaseScene {
 
       case 'door':
         this.currentChamber = this.chambers[item.targetChamber];
+        this.visitedChambers.add(this.currentChamber.id);
+        this.fadeAlpha = 0.85;
         this.level =
           this.currentChamber.id === 'tutorial'
             ? 1
@@ -709,6 +725,14 @@ export class PlayScene extends BaseScene {
 
     this.stroboscope.renderFlashOverlay(ctx, width, height);
     this.effects.renderScreenOverlays(ctx);
+
+    if (this.fadeAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = this.fadeAlpha;
+      ctx.fillStyle = '#090d14';
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
 
     // --- Screen space HUD & pause menu ---
     this.hud.render(ctx, {

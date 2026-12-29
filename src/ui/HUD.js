@@ -36,6 +36,12 @@ export class HUD {
       return null;
     }
 
+    if (gameState === GAME_STATES.GAME_OVER || gameState === 'VICTORY') {
+      if (pointInRect(px, py, this.menuButtons.restart)) return 'restart';
+      if (pointInRect(px, py, this.menuButtons.menu)) return 'menu';
+      return null;
+    }
+
     if (pointInRect(px, py, this.pauseBtn)) return 'pause';
     if (pointInRect(px, py, this.restartBtn)) return 'restart';
     return null;
@@ -205,6 +211,34 @@ export class HUD {
       this._drawButton(ctx, this.menuButtons.resume, this.menuButtons.resume.label, true);
       this._drawButton(ctx, this.menuButtons.restart, this.menuButtons.restart.label, true);
       this._drawButton(ctx, this.menuButtons.menu, this.menuButtons.menu.label, true);
+    }
+
+    // --- Victory / Defeat overlays ---
+    if (gameState === 'VICTORY' || gameState === GAME_STATES.GAME_OVER) {
+      const isWin = gameState === 'VICTORY';
+      ctx.fillStyle = isWin ? 'rgba(12, 24, 38, 0.84)' : 'rgba(28, 10, 14, 0.84)';
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      ctx.fillStyle = isWin ? '#fef08a' : '#fca5a5';
+      ctx.font = '700 54px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        isWin ? 'KILN MASTERED!' : 'DEFEATED',
+        this.width / 2,
+        this.height / 2 - 86
+      );
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '500 20px system-ui, sans-serif';
+      ctx.fillText(
+        `Level Reached: ${level}/5  •  Collected: ${collectedWare}/${goalWare}`,
+        this.width / 2,
+        this.height / 2 - 30
+      );
+
+      this._drawButton(ctx, this.menuButtons.restart, 'Play Again (R)', true);
+      this._drawButton(ctx, this.menuButtons.menu, 'Main Menu (M)', true);
     }
   }
 
