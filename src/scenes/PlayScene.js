@@ -1,6 +1,8 @@
 import { BaseScene } from './BaseScene.js';
 import { GAME_STATES } from '../core/config.js';
+import { Camera } from '../core/Camera.js';
 import { Player } from '../entities/Player.js';
+import { HUD } from '../ui/HUD.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -19,8 +21,8 @@ const INTERACT_RANGE = 78;
 
 /**
  * Main gameplay scene inside the connected kiln chambers.
- * Demonstrates keyboard + mouse movement, physics, circle-vs-AABB collision,
- * procedural animations, and station/door interaction handling.
+ * Integrates smooth Camera movement, HUD, keyboard + mouse controls,
+ * physics, collision detection, animations, and station interactions.
  */
 export class PlayScene extends BaseScene {
   constructor(engine) {
@@ -31,6 +33,21 @@ export class PlayScene extends BaseScene {
       this.currentChamber.spawn.x,
       this.currentChamber.spawn.y
     );
+
+    this.camera = new Camera(engine.width, engine.height, {
+      worldWidth: engine.width,
+      worldHeight: engine.height,
+      zoom: 1.12,
+      smoothing: 8,
+      lookAhead: 0.08,
+    });
+    this.hud = new HUD(engine.width, engine.height);
+
+    // Level & gameplay state
+    this.level = 1;
+    this.maxLives = 3;
+    this.lives = 3;
+    this.goalWare = 3;
 
     // Kiln simulation state
     this.temperature = 620; // °C
@@ -51,6 +68,10 @@ export class PlayScene extends BaseScene {
   }
 
   onEnter() {
+    this.restart();
+  }
+
+  restart() {
     this.engine.state.resetSession();
     this.engine.state.setState(GAME_STATES.PLAYING);
     this.currentChamber = this.chambers.firing;
@@ -58,8 +79,19 @@ export class PlayScene extends BaseScene {
       this.currentChamber.spawn.x,
       this.currentChamber.spawn.y
     );
+    this.camera.snapTo(this.player.x, this.player.y);
+
+    this.level = 1;
+    this.lives = this.maxLives;
+    this.temperature = 620;
+    this.damperOpen = false;
+    this.loadedClay = 0;
+    this.firedWare = 0;
+    this.collectedWare = 0;
     this.activeInteractable = null;
+    this.hoveredInteractable = null;
     this.pendingInteractable = null;
+    this.ambientParticles = [];
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -68,13 +100,48 @@ export class PlayScene extends BaseScene {
     this.toast.timer = duration;
   }
 
+  _worldPointer() {
+    const p = this.engine.input.pointer;
+    return this.camera.screenToWorld(p.x, p.y);
+  }
+
   update(dt) {
     const { input, state, scenes } = this.engine;
+
+    // Handle HUD / pause menu button clicks in screen space
+    if (input.pointer.justPressed && input.pointer.button === 0) {
+      const action = this.hud.handleClick(
+        input.pointer.x,
+        input.pointer.y,
+        state.current
+      );
+      if (action === 'pause') {
+        state.setState(GAME_STATES.PAUSED);
+        return;
+      }
+      if (action === 'resume') {
+        state.setState(GAME_STATES.PLAYING);
+        return;
+      }
+      if (action === 'restart') {
+        this.restart();
+        return;
+      }
+      if (action === 'menu') {
+        scenes.switchTo('menu');
+        return;
+      }
+    }
 
     if (input.isPressed('KeyP') || input.isPressed('Escape')) {
       state.setState(
         state.is(GAME_STATES.PAUSED) ? GAME_STATES.PLAYING : GAME_STATES.PAUSED
       );
+    }
+
+    if (input.isPressed('KeyR')) {
+      this.restart();
+      return;
     }
 
     if (input.isPressed('KeyM')) {
@@ -94,8 +161,13 @@ export class PlayScene extends BaseScene {
     const minTemp = this.currentChamber.id === 'firing' ? 350 : 120;
     this.temperature = Math.max(minTemp, this.temperature - coolingRate * dt);
 
+    const wp = this._worldPointer();
+
+    // Update smooth follow camera with subtle mouse look-ahead
+    this.camera.update(dt, this.player.x, this.player.y, wp.x, wp.y);
+
     // Update hover & nearest interactable
-    this._updateInteractables();
+    this._updateInteractables(wp);
 
     // Keyboard interaction
     if (
@@ -117,7 +189,6 @@ export class PlayScene extends BaseScene {
           this.pendingInteractable = null;
           this._interactWith(this.hoveredInteractable);
         } else {
-          // Walk toward the clicked station and interact upon arrival
           this.pendingInteractable = this.hoveredInteractable;
           this.player.setMoveTarget(
             this.hoveredInteractable.x + this.hoveredInteractable.w / 2,
@@ -126,7 +197,7 @@ export class PlayScene extends BaseScene {
         }
       } else {
         this.pendingInteractable = null;
-        this.player.setMoveTarget(input.pointer.x, input.pointer.y);
+        this.player.setMoveTarget(wp.x, wp.y);
       }
     }
 
@@ -145,19 +216,25 @@ export class PlayScene extends BaseScene {
       }
     }
 
-    // Spawn ambient ember / steam particles
     this._updateAmbientParticles(dt);
   }
 
   fixedUpdate(dt) {
     if (!this.engine.state.is(GAME_STATES.PLAYING)) return;
 
-    this.player.fixedUpdate(dt, this.engine.input);
+    const wp = this._worldPointer();
+    const wrappedInput = {
+      isDown: (code) => this.engine.input.isDown(code),
+      pointer: { ...this.engine.input.pointer, x: wp.x, y: wp.y },
+    };
+
+    this.player.fixedUpdate(dt, wrappedInput);
 
     // Resolve collisions against chamber walls & pillars
     for (const wall of this.currentChamber.walls) {
       if (resolveCircleAABB(this.player, wall)) {
-        this._dampVelocityIntoWall();
+        this.player.vx *= 0.85;
+        this.player.vy *= 0.85;
       }
     }
 
@@ -182,22 +259,14 @@ export class PlayScene extends BaseScene {
       }
     }
 
-    // Clamp inside virtual canvas as a safety net
     const r = this.player.radius;
     this.player.x = Math.max(r, Math.min(this.engine.width - r, this.player.x));
     this.player.y = Math.max(r, Math.min(this.engine.height - r, this.player.y));
   }
 
-  _dampVelocityIntoWall() {
-    this.player.vx *= 0.85;
-    this.player.vy *= 0.85;
-  }
-
-  _updateInteractables() {
+  _updateInteractables(worldPointer) {
     const px = this.player.x;
     const py = this.player.y;
-    const mx = this.engine.input.pointer.x;
-    const my = this.engine.input.pointer.y;
 
     let closest = null;
     let closestDist = INTERACT_RANGE;
@@ -209,7 +278,7 @@ export class PlayScene extends BaseScene {
         closestDist = dist;
         closest = item;
       }
-      if (pointInRect(mx, my, item)) {
+      if (pointInRect(worldPointer.x, worldPointer.y, item)) {
         hovered = item;
       }
     }
@@ -224,6 +293,7 @@ export class PlayScene extends BaseScene {
     switch (item.type) {
       case 'firebox':
         this.temperature = Math.min(1300, this.temperature + 120);
+        this.camera.shake(5, 0.16);
         this.showToast(`Stoked the firebox! (${Math.round(this.temperature)}°C)`);
         this._spawnBurst(item.x + item.w, item.y + item.h / 2, '#fb923c', 12);
         break;
@@ -231,14 +301,19 @@ export class PlayScene extends BaseScene {
       case 'valve':
         this.damperOpen = !this.damperOpen;
         this.showToast(
-          this.damperOpen ? 'Draft damper OPENED (cooling faster)' : 'Draft damper CLOSED (retaining heat)'
+          this.damperOpen
+            ? 'Draft damper OPENED (cooling faster)'
+            : 'Draft damper CLOSED (retaining heat)'
         );
         break;
 
       case 'rack':
         if (this.temperature >= 850 && this.loadedClay > 0) {
           this.firedWare += this.loadedClay;
-          this.showToast(`Fired ${this.loadedClay} clay ware! Collect in Cooling Chamber.`);
+          this.camera.shake(4, 0.14);
+          this.showToast(
+            `Fired ${this.loadedClay} clay ware! Collect in Cooling Chamber.`
+          );
           this.loadedClay = 0;
         } else {
           this.loadedClay += 1;
@@ -251,11 +326,16 @@ export class PlayScene extends BaseScene {
         break;
 
       case 'gauge':
-        this.showToast(`Pyrometer: ${Math.round(this.temperature)}°C • Damper: ${this.damperOpen ? 'Open' : 'Closed'}`);
+        this.showToast(
+          `Pyrometer: ${Math.round(this.temperature)}°C • Damper: ${
+            this.damperOpen ? 'Open' : 'Closed'
+          }`
+        );
         break;
 
       case 'vent':
         this.temperature = Math.max(120, this.temperature - 140);
+        this.camera.shake(4, 0.12);
         this.showToast(`Released heat! (${Math.round(this.temperature)}°C)`);
         this._spawnBurst(item.x + item.w / 2, item.y + item.h, '#bae6fd', 12);
         break;
@@ -266,7 +346,9 @@ export class PlayScene extends BaseScene {
           this.collectedWare += count;
           this.firedWare = 0;
           this.engine.state.set('score', this.collectedWare);
-          this.showToast(`Collected ${count} finished pot(s)! Total: ${this.collectedWare}`);
+          this.showToast(
+            `Collected ${count} finished pot(s)! (${this.collectedWare}/${this.goalWare})`
+          );
         } else {
           this.showToast('No fired ware ready. Fire clay in the Firing Chamber.');
         }
@@ -280,6 +362,7 @@ export class PlayScene extends BaseScene {
       case 'door':
         this.currentChamber = this.chambers[item.targetChamber];
         this.player.setPosition(item.targetSpawn.x, item.targetSpawn.y);
+        this.camera.snapTo(this.player.x, this.player.y);
         this.pendingInteractable = null;
         this.activeInteractable = null;
         this.showToast(`Entered ${this.currentChamber.name}`);
@@ -306,7 +389,9 @@ export class PlayScene extends BaseScene {
 
   _updateAmbientParticles(dt) {
     if (this.currentChamber.id === 'firing' && Math.random() < 0.25) {
-      const fb = this.currentChamber.interactables.find((i) => i.type === 'firebox');
+      const fb = this.currentChamber.interactables.find(
+        (i) => i.type === 'firebox'
+      );
       if (fb) {
         this.ambientParticles.push({
           x: fb.x + fb.w - 4 + (Math.random() - 0.5) * 16,
@@ -334,7 +419,9 @@ export class PlayScene extends BaseScene {
     const { width, height, state, loop } = this.engine;
     const ch = this.currentChamber;
 
-    // Environment layers
+    // --- World space (camera transform) ---
+    this.camera.applyTransform(ctx);
+
     renderKilnFloor(ctx, ch, width, height);
     renderKilnWalls(ctx, ch);
     renderPotteryProps(ctx, ch);
@@ -347,7 +434,6 @@ export class PlayScene extends BaseScene {
       firedWare: this.firedWare,
     });
 
-    // Ambient particles
     for (const p of this.ambientParticles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
@@ -357,14 +443,12 @@ export class PlayScene extends BaseScene {
     }
     ctx.globalAlpha = 1;
 
-    // Player
     this.player.render(ctx);
 
-    // Dynamic lighting & vignette
     renderKilnLighting(ctx, ch, width, height, this.glowTime);
 
     // Floating interaction prompt over active station
-    if (this.activeInteractable) {
+    if (this.activeInteractable && state.is(GAME_STATES.PLAYING)) {
       const it = this.activeInteractable;
       const cx = it.x + it.w / 2;
       const cy = it.y - 22;
@@ -382,86 +466,36 @@ export class PlayScene extends BaseScene {
       ctx.fillText(prompt, cx, cy);
     }
 
-    // HUD
-    this._renderHUD(ctx, width, height, loop, state);
+    this.camera.restoreTransform(ctx);
 
-    // Pause overlay
-    if (state.is(GAME_STATES.PAUSED)) {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 52px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('PAUSED', width / 2, height / 2);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '400 22px system-ui, sans-serif';
-      ctx.fillText('Press P or Esc to resume', width / 2, height / 2 + 52);
-    }
-  }
-
-  _renderHUD(ctx, width, height, loop) {
-    // Top-left chamber & telemetry bar
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.fillRect(16, 14, 340, 82);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(16, 14, 340, 82);
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 17px system-ui, sans-serif';
-    ctx.fillText(this.currentChamber.name, 28, 22);
-
-    ctx.fillStyle = '#fdba74';
-    ctx.font = '600 15px system-ui, sans-serif';
-    ctx.fillText(
-      `Temp: ${Math.round(this.temperature)}°C  •  Damper: ${this.damperOpen ? 'Open' : 'Closed'}`,
-      28,
-      46
-    );
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 14px system-ui, sans-serif';
-    ctx.fillText(
-      `Clay: ${this.loadedClay}  •  Ready: ${this.firedWare}  •  Collected: ${this.collectedWare}`,
-      28,
-      68
-    );
-
-    // Top-right FPS
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 15px system-ui, sans-serif';
-    ctx.fillText(`FPS: ${loop.fps}`, width - 24, 22);
-
-    // Toast notification
-    if (this.toast.timer > 0) {
-      ctx.font = '600 16px system-ui, sans-serif';
-      const tw = ctx.measureText(this.toast.text).width + 32;
-      const tx = width / 2 - tw / 2;
-      const ty = 20;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(tx, ty, tw, 36);
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(tx, ty, tw, 36);
-      ctx.fillStyle = '#ffedd5';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(this.toast.text, width / 2, ty + 18);
-    }
-
-    // Bottom controls hint
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-    ctx.font = '500 14px system-ui, sans-serif';
-    ctx.fillText(
-      'Move: WASD / Arrows / Click  •  Sprint: Shift  •  Interact: E / Space / Click  •  Pause: P / Esc  •  Menu: M',
-      width / 2,
-      height - 14
-    );
+    // --- Screen space HUD & pause menu ---
+    this.hud.render(ctx, {
+      level: this.level,
+      chamberName: ch.name,
+      lives: this.lives,
+      maxLives: this.maxLives,
+      temperature: this.temperature,
+      damperOpen: this.damperOpen,
+      loadedClay: this.loadedClay,
+      firedWare: this.firedWare,
+      collectedWare: this.collectedWare,
+      goalWare: this.goalWare,
+      gear: [
+        { name: 'Heat Gloves', status: 'Equipped', active: true },
+        {
+          name: 'Iron Tongs',
+          status: this.firedWare > 0 ? 'Ready' : 'Standby',
+          active: this.firedWare > 0,
+        },
+        {
+          name: 'Damper Key',
+          status: this.damperOpen ? 'Open' : 'Closed',
+          active: this.damperOpen,
+        },
+      ],
+      fps: loop.fps,
+      toast: this.toast,
+      gameState: state.current,
+    });
   }
 }
