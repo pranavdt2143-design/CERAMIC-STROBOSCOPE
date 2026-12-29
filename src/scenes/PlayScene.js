@@ -4,6 +4,7 @@ import { Camera } from '../core/Camera.js';
 import { Player } from '../entities/Player.js';
 import { HUD } from '../ui/HUD.js';
 import { StroboscopeSystem } from '../systems/StroboscopeSystem.js';
+import { ShutterDisc } from '../systems/ShutterDisc.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -44,6 +45,7 @@ export class PlayScene extends BaseScene {
     });
     this.hud = new HUD(engine.width, engine.height);
     this.stroboscope = new StroboscopeSystem(engine.events);
+    this.shutterDisc = new ShutterDisc(engine.events);
 
     // Level & gameplay state
     this.level = 1;
@@ -95,6 +97,7 @@ export class PlayScene extends BaseScene {
     this.pendingInteractable = null;
     this.ambientParticles = [];
     this.stroboscope.reset();
+    this.shutterDisc.reset();
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -180,20 +183,34 @@ export class PlayScene extends BaseScene {
       this._interactWith(this.activeInteractable);
     }
 
-    // Shutter disc stroboscope flash (F)
-    if (input.isPressed('KeyF')) {
-      const activated = this.stroboscope.triggerFlash(
-        this.player.x,
-        this.player.y,
-        this.currentChamber.id
-      );
-      if (activated !== null) {
-        this.camera.shake(6, 0.16);
-        if (activated.length > 0) {
-          this.showToast(`Glaze stroboscope activated! (${activated.length})`);
-        }
+    // Launch aimed shutter disc (F or right-click)
+    if (
+      input.isPressed('KeyF') ||
+      (input.pointer.justPressed && input.pointer.button === 2)
+    ) {
+      if (this.shutterDisc.launch(this.player.x, this.player.y, wp.x, wp.y)) {
+        this.player.triggerInteractAnimation();
+        this.camera.shake(3, 0.08);
       }
     }
+
+    this.shutterDisc.update(
+      dt,
+      this.currentChamber,
+      this.stroboscope,
+      (hitType, _hx, _hy, activated) => {
+        if (hitType === 'bounce') {
+          this.camera.shake(2.5, 0.06);
+        } else if (hitType === 'assembly') {
+          this.camera.shake(7, 0.18);
+          if (activated?.length > 0) {
+            this.showToast(`Glaze stroboscope activated! (${activated.length})`);
+          } else {
+            this.showToast('Shutter disc struck glaze assembly!');
+          }
+        }
+      }
+    );
 
     this.stroboscope.update(dt, this.currentChamber.id);
 
@@ -465,7 +482,14 @@ export class PlayScene extends BaseScene {
 
     this.stroboscope.renderWorld(ctx, ch.id);
 
+    const wp = this._worldPointer();
+    if (state.is(GAME_STATES.PLAYING)) {
+      this.shutterDisc.renderAimLine(ctx, this.player.x, this.player.y, wp.x, wp.y);
+    }
+
     this.player.render(ctx);
+
+    this.shutterDisc.render(ctx);
 
     renderKilnLighting(ctx, ch, width, height, this.glowTime);
 
@@ -508,8 +532,12 @@ export class PlayScene extends BaseScene {
         { name: 'Heat Gloves', status: 'Equipped', active: true },
         {
           name: 'Shutter Disc',
-          status: this.stroboscope.isReady ? 'Ready (F)' : 'Charging',
-          active: this.stroboscope.isReady,
+          status: this.shutterDisc.isReady
+            ? 'Ready (F)'
+            : this.shutterDisc.active
+            ? 'In Flight'
+            : `${Math.round(this.shutterDisc.cooldownRatio * 100)}%`,
+          active: this.shutterDisc.isReady,
         },
         {
           name: 'Iron Tongs',
