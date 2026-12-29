@@ -10,6 +10,7 @@ import { BoardingPlatformSystem } from '../systems/BoardingPlatformSystem.js';
 import { ThermalCrackSystem } from '../systems/ThermalCrackSystem.js';
 import { ShadowHazardSystem } from '../systems/ShadowHazardSystem.js';
 import { EffectsSystem } from '../systems/EffectsSystem.js';
+import { AudioManager } from '../managers/AudioManager.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -56,6 +57,7 @@ export class PlayScene extends BaseScene {
     this.cracks = new ThermalCrackSystem(engine.width, engine.height, engine.events);
     this.shadow = new ShadowHazardSystem(3.0, engine.events);
     this.effects = new EffectsSystem(engine.width, engine.height, engine.events);
+    this.audio = new AudioManager(engine.events);
 
     // Level & gameplay state
     this.level = 1;
@@ -82,7 +84,12 @@ export class PlayScene extends BaseScene {
   }
 
   onEnter() {
+    this.audio.startMusic();
     this.restart();
+  }
+
+  onExit() {
+    this.audio.stopMusic();
   }
 
   restart() {
@@ -137,24 +144,34 @@ export class PlayScene extends BaseScene {
         state.current
       );
       if (action === 'pause') {
+        this.audio.playUIPause();
         state.setState(GAME_STATES.PAUSED);
         return;
       }
       if (action === 'resume') {
+        this.audio.playUIClick();
         state.setState(GAME_STATES.PLAYING);
         return;
       }
       if (action === 'restart') {
+        this.audio.playUIClick();
         this.restart();
         return;
       }
       if (action === 'menu') {
+        this.audio.playUIClick();
         scenes.switchTo('menu');
         return;
       }
     }
 
+    if (input.isPressed('KeyN')) {
+      const muted = this.audio.toggleMute();
+      this.showToast(muted ? 'Audio muted' : 'Audio unmuted');
+    }
+
     if (input.isPressed('KeyP') || input.isPressed('Escape')) {
+      this.audio.playUIPause();
       state.setState(
         state.is(GAME_STATES.PAUSED) ? GAME_STATES.PLAYING : GAME_STATES.PAUSED
       );
@@ -269,10 +286,12 @@ export class PlayScene extends BaseScene {
       this.lives = Math.max(0, this.lives - 1);
       this.camera.shake(10, 0.25);
       if (this.lives <= 0) {
+        this.audio.playDefeat();
         this.showToast('Out of lives! Restarting chamber...', 2.4);
         this.restart();
         return;
       } else {
+        this.audio.playDamage();
         this.showToast(`Thermal crack burn! Lives left: ${this.lives}`);
       }
     }
@@ -281,6 +300,7 @@ export class PlayScene extends BaseScene {
       this.lives = Math.max(0, this.lives - 1);
       this.camera.shake(10, 0.25);
       if (this.lives <= 0) {
+        this.audio.playDefeat();
         this.showToast('Caught by the shadow! Restarting...', 2.4);
         this.restart();
         return;
@@ -458,9 +478,15 @@ export class PlayScene extends BaseScene {
           this.collectedWare += count;
           this.firedWare = 0;
           this.engine.state.set('score', this.collectedWare);
-          this.showToast(
-            `Collected ${count} finished pot(s)! (${this.collectedWare}/${this.goalWare})`
-          );
+          if (this.collectedWare >= this.goalWare) {
+            this.audio.playVictory();
+            this.showToast(`Chamber Complete! All ${this.goalWare} pots collected!`, 3.0);
+          } else {
+            this.audio.playInteract();
+            this.showToast(
+              `Collected ${count} finished pot(s)! (${this.collectedWare}/${this.goalWare})`
+            );
+          }
         } else {
           this.showToast('No fired ware ready. Fire clay in the Firing Chamber.');
         }
