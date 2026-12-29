@@ -3,6 +3,7 @@ import { GAME_STATES } from '../core/config.js';
 import { Camera } from '../core/Camera.js';
 import { Player } from '../entities/Player.js';
 import { HUD } from '../ui/HUD.js';
+import { StroboscopeSystem } from '../systems/StroboscopeSystem.js';
 import { createKilnChambers } from '../world/KilnChamber.js';
 import {
   renderKilnFloor,
@@ -42,6 +43,7 @@ export class PlayScene extends BaseScene {
       lookAhead: 0.08,
     });
     this.hud = new HUD(engine.width, engine.height);
+    this.stroboscope = new StroboscopeSystem(engine.events);
 
     // Level & gameplay state
     this.level = 1;
@@ -92,6 +94,7 @@ export class PlayScene extends BaseScene {
     this.hoveredInteractable = null;
     this.pendingInteractable = null;
     this.ambientParticles = [];
+    this.stroboscope.reset();
     this.showToast('Entered Main Firing Chamber', 2.2);
   }
 
@@ -176,6 +179,23 @@ export class PlayScene extends BaseScene {
     ) {
       this._interactWith(this.activeInteractable);
     }
+
+    // Shutter disc stroboscope flash (F)
+    if (input.isPressed('KeyF')) {
+      const activated = this.stroboscope.triggerFlash(
+        this.player.x,
+        this.player.y,
+        this.currentChamber.id
+      );
+      if (activated !== null) {
+        this.camera.shake(6, 0.16);
+        if (activated.length > 0) {
+          this.showToast(`Glaze stroboscope activated! (${activated.length})`);
+        }
+      }
+    }
+
+    this.stroboscope.update(dt, this.currentChamber.id);
 
     // Mouse click: interact with clicked station (or walk to it), else click-to-move
     if (input.pointer.justPressed && input.pointer.button === 0) {
@@ -443,6 +463,8 @@ export class PlayScene extends BaseScene {
     }
     ctx.globalAlpha = 1;
 
+    this.stroboscope.renderWorld(ctx, ch.id);
+
     this.player.render(ctx);
 
     renderKilnLighting(ctx, ch, width, height, this.glowTime);
@@ -468,6 +490,8 @@ export class PlayScene extends BaseScene {
 
     this.camera.restoreTransform(ctx);
 
+    this.stroboscope.renderFlashOverlay(ctx, width, height);
+
     // --- Screen space HUD & pause menu ---
     this.hud.render(ctx, {
       level: this.level,
@@ -482,6 +506,11 @@ export class PlayScene extends BaseScene {
       goalWare: this.goalWare,
       gear: [
         { name: 'Heat Gloves', status: 'Equipped', active: true },
+        {
+          name: 'Shutter Disc',
+          status: this.stroboscope.isReady ? 'Ready (F)' : 'Charging',
+          active: this.stroboscope.isReady,
+        },
         {
           name: 'Iron Tongs',
           status: this.firedWare > 0 ? 'Ready' : 'Standby',
