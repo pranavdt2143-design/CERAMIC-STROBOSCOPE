@@ -39,6 +39,13 @@ export class StroboscopeSystem {
         { id: 'glaze_c3', x: 960, y: 180, r: 22, color: '#fbbf24', active: false, charge: 0, pulse: 0 },
         { id: 'glaze_c4', x: 960, y: 540, r: 22, color: '#f472b6', active: false, charge: 0, pulse: 0 },
       ],
+      vault: [
+        { id: 'vault_1', x: 250, y: 360, r: 22, color: '#fb7185', active: false, charge: 0, pulse: 0 },
+        { id: 'vault_2', x: 480, y: 160, r: 22, color: '#fbbf24', active: false, charge: 0, pulse: 0 },
+        { id: 'vault_3', x: 640, y: 360, r: 24, color: '#f43f5e', active: false, charge: 0, pulse: 0 },
+        { id: 'vault_4', x: 800, y: 560, r: 22, color: '#a855f7', active: false, charge: 0, pulse: 0 },
+        { id: 'vault_5', x: 1020, y: 360, r: 22, color: '#38bdf8', active: false, charge: 0, pulse: 0 },
+      ],
     };
   }
 

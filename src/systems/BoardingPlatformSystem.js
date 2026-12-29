@@ -71,6 +71,28 @@ export class BoardingPlatformSystem {
           extend: 0,
         },
       ],
+      vault: [
+        {
+          id: 'vault_bridge_n',
+          gearId: 'vault_g1',
+          label: 'Vault Span North',
+          x: 540,
+          y: 160,
+          w: 200,
+          h: 52,
+          extend: 0,
+        },
+        {
+          id: 'vault_bridge_s',
+          gearId: 'vault_g4',
+          label: 'Vault Span South',
+          x: 540,
+          y: 508,
+          w: 200,
+          h: 52,
+          extend: 0,
+        },
+      ],
     };
   }
 
